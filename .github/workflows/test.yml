@@ -31,8 +31,10 @@ jobs:
           python3 $Q status --json
           grep -q autoCompactWindow ~/.claude/settings.json
           python3 $Q uninstall
-          ! grep -q autoCompactWindow ~/.claude/settings.json
-          sleep 2; ! curl -fsS http://127.0.0.1:8765/ping
+          if grep -rq 'autoCompactWindow\|quota' ~/.claude/settings.json ~/.codex/config.toml ~/.codex/hooks.json; then echo "settings not restored"; exit 1; fi
+          if ls ~/.claude/agents/*.md 2>/dev/null; then echo "subagents left behind"; exit 1; fi
+          sleep 2
+          if curl -fsS http://127.0.0.1:8765/ping; then echo "monitor still running"; exit 1; fi
   fleet:
     runs-on: ubuntu-latest
     steps:

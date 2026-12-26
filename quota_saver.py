@@ -127,7 +127,7 @@ EN = {
     # 安装
     " 不是合法 JSON，未做任何修改。请先修好它再安装。": " is not valid JSON. Nothing was changed. Fix it, then install again.",
     "Codex：config.toml 里已有 tool_output_token_limit，保留你的设置。": "Codex: kept your own tool_output_token_limit.",
-    "Codex：单条工具输出上限 ": "Codex: tool output cap ", "设为 ": "set to ", "已移除": "removed", "已保留你原来的状态栏样式，并在背后记录额度。": " Your status line looks the same; quota is recorded behind it.",
+    "Codex：单条工具输出上限 ": "Codex: tool output cap ", " token。": " tokens.", "设为 ": "set to ", "已移除。": "removed.", "已移除": "removed", "已保留你原来的状态栏样式，并在背后记录额度。": " Your status line looks the same; quota is recorded behind it.",
     "你已有自定义状态栏，未改动，所以监控窗口拿不到 Claude 额度百分比；加 --wrap-statusline 重装可解决，样式不变。": " You have a custom status line, so it was left alone; add --wrap-statusline to record quota through it without changing its look.",
     "已加 Haiku 子代理：": " Haiku subagents: ", "、": ", ", "Claude Code：已安装。": "Claude Code: installed.", "重新打开 Claude Code 生效。": " Restart Claude Code to use it.",
     "Codex：已安装。打开 Codex 后输入 /hooks，审核并信任这条 hook 才会生效。": "Codex: installed. The reminder hook needs your approval once: open Codex, type /hooks and trust it.",
@@ -2045,7 +2045,7 @@ def codex_limit(n):
             shutil.copy2(path, f"{path}.bak-{time.strftime('%Y%m%d-%H%M%S')}")
         with open(path, "w", encoding="utf-8") as f:
             f.write(new)
-        say(f"Codex：单条工具输出上限 {'设为 ' + str(n) + ' token' if n else '已移除'}。")
+        say(f"Codex：单条工具输出上限 {'设为 ' + str(n) + ' token。' if n else '已移除。'}")
 
 
 def cmd_install(a):
