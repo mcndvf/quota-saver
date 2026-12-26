@@ -1,0 +1,49 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  unit:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.9", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}" }
+      - run: python3 -W ignore -m unittest discover tests -v
+  install:
+    strategy:
+      matrix: { os: [ubuntu-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install, check, uninstall
+        run: |
+          mkdir -p ~/.claude ~/.codex
+          QUOTA_SAVER_URL="file://$PWD/quota_saver.py" bash install.sh --no-open --lang en
+          Q=~/.quota-saver/quota_saver.py
+          curl -fsS http://127.0.0.1:8765/ping
+          python3 $Q status --json
+          grep -q autoCompactWindow ~/.claude/settings.json
+          python3 $Q uninstall
+          ! grep -q autoCompactWindow ~/.claude/settings.json
+          sleep 2; ! curl -fsS http://127.0.0.1:8765/ping
+  fleet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up a second machine over SSH
+        run: |
+          mkdir -p ~/.claude ~/.codex ~/.ssh
+          ssh-keygen -q -t ed25519 -N "" -f ~/.ssh/id_ed25519
+          printf 'FROM ubuntu:24.04\nRUN apt-get update -qq && apt-get install -yqq openssh-server python3 >/dev/null && mkdir -p /run/sshd && useradd -m -s /bin/bash dev && mkdir -p /home/dev/.ssh /home/dev/.codex\nCOPY k.pub /home/dev/.ssh/authorized_keys\nRUN chown -R dev /home/dev && chmod 700 /home/dev/.ssh && chmod 600 /home/dev/.ssh/authorized_keys\nCMD ["/usr/sbin/sshd","-D"]\n' > /tmp/Dockerfile
+          mkdir /tmp/ctx && cp ~/.ssh/id_ed25519.pub /tmp/ctx/k.pub
+          docker build -q -t box -f /tmp/Dockerfile /tmp/ctx && docker run -d --hostname box2 --name box2 box
+          IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' box2); sleep 2
+          ssh-keyscan -H $IP >> ~/.ssh/known_hosts 2>/dev/null
+          QUOTA_SAVER_LANG=en python3 quota_saver.py fleet dev@$IP
+          python3 ~/.quota-saver/quota_saver.py status --json | tee /tmp/s.json
+          python3 -c 'import json; m = json.load(open("/tmp/s.json"))["machines"]; assert len(m) == 2 and all(x["online"] for x in m), m'
